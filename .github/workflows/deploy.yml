@@ -1,0 +1,79 @@
+name: Validate & Deploy Sayr BassLab PWA
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-app-sayr-basslab"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate & Build PWA Artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Run Sayr BassLab Integrity Validator
+        run: node scripts/check.mjs
+
+      - name: Configure GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Assemble clean static PWA bundle
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html manifest.json sw.js .nojekyll _site/
+          cp -r assets styles js _site/
+          EMPTY=$(find _site -type f -empty ! -name '.nojekyll')
+          if [ -n "$EMPTY" ]; then
+            echo "ERROR: Empty files found in _site:"
+            echo "$EMPTY"
+            exit 1
+          fi
+          echo "Staged $(find _site -type f | wc -l) files cleanly (0 empty assets)."
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: "_site"
+
+  deploy:
+    name: Deploy PWA to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

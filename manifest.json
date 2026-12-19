@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "scope": "./",
+  "name": "Sayr BassLab — Low-End & 24-TET Studio (Sayr Audio Labs)",
+  "short_name": "Sayr BassLab",
+  "description": "Estúdio PWA offline-first da Sayr Audio Labs para contrabaixo elétrico (4/5/6c), Fretless 24-TET e Acústico 3/4 & 4/4 com clave de fá, Simandl 1-2-4, grooves modais e síntese de graves.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#110e0b",
+  "theme_color": "#110e0b",
+  "categories": [
+    "music",
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
