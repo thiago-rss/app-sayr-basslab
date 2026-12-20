@@ -34,6 +34,11 @@ import {
   getSimandlFinger
 } from './bassModels.js';
 import { createBassAudioEngine } from './bassAudio.js';
+import {
+  buildBassSayrpack,
+  parseBassSayrpack,
+  createBassMidiController
+} from './bassSessionMidi.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STORAGE_KEY = 'sayr_basslab_state_v1';
@@ -766,17 +771,52 @@ function renderBassNeck() {
   wrap.replaceChildren(svg);
 }
 
-function triggerMidiNote(midiFloat) {
+function triggerMidiNote(midiFloat, velocity = 0.85) {
   state.lastMidi = midiFloat;
   const freq = midiQuarterToFreq(midiFloat, state.a4Hz);
   audio.playNote({
     freqHz: freq,
     articulation: state.articulation,
-    subLevel: state.subLevel
+    subLevel: state.subLevel,
+    velocity
   });
   const pill = document.getElementById('bass-active-note');
   if (pill) pill.textContent = `${formatMidiNote(midiFloat)} · ${freq.toFixed(1)} Hz`;
   renderBassStaff();
+}
+
+const midiController = createBassMidiController({
+  onNoteOn: (midiFloat, velocity) => triggerMidiNote(midiFloat, velocity),
+  onStatus: ({ connected, inputs, mpeMode }) => {
+    const btn = document.getElementById('btn-midi');
+    if (!btn) return;
+    btn.classList.toggle('is-active', connected);
+    btn.textContent = connected
+      ? `${mpeMode ? 'MPE' : 'MIDI'} (${inputs})`
+      : 'MIDI / MPE';
+  }
+});
+
+function applySayrpackPatch(patch) {
+  if (!patch || typeof patch !== 'object') return;
+  if (patch.modelId && BASS_MODELS.some((m) => m.id === patch.modelId)) state.modelId = patch.modelId;
+  if (patch.tuningId && BASS_TUNINGS.some((t) => t.id === patch.tuningId)) state.tuningId = patch.tuningId;
+  if (patch.scaleId && BASS_SCALES.some((s) => s.id === patch.scaleId)) state.scaleId = patch.scaleId;
+  if (Number.isFinite(patch.rootQ)) state.rootQ = ((Math.trunc(patch.rootQ) % 24) + 24) % 24;
+  if (Number.isFinite(patch.a4Hz)) state.a4Hz = Math.max(415, Math.min(446, Math.round(patch.a4Hz)));
+  if (Number.isFinite(patch.bpm)) state.bpm = Math.max(48, Math.min(200, Math.round(patch.bpm)));
+  if (patch.articulation && BASS_ARTICULATIONS.some((a) => a.id === patch.articulation)) state.articulation = patch.articulation;
+  if (Number.isFinite(patch.subLevel)) state.subLevel = Math.max(0, Math.min(1, patch.subLevel));
+  if (patch.grooveId && BASS_GROOVES.some((g) => g.id === patch.grooveId)) state.grooveId = patch.grooveId;
+  if (patch.lang && VALID_SAYR_LANGS.includes(patch.lang)) state.lang = patch.lang;
+  if (patch.themeId && THEMES.some((t) => t.id === patch.themeId)) state.themeId = patch.themeId;
+  if (patch.archId) state.archId = normalizeShapeId(patch.archId);
+  if (typeof patch.showScale === 'boolean') state.showScale = patch.showScale;
+  if (typeof patch.showOpenHalo === 'boolean') state.showOpenHalo = patch.showOpenHalo;
+  if (typeof patch.showSimandl === 'boolean') state.showSimandl = patch.showSimandl;
+  if (typeof patch.showMicroGuides === 'boolean') state.showMicroGuides = patch.showMicroGuides;
+  publishContext();
+  renderAll();
 }
 
 function playScaleArpeggio() {
@@ -1158,6 +1198,52 @@ function wireEvents() {
     const full = `${window.location.origin}${window.location.pathname}${hash}`;
     try { await navigator.clipboard.writeText(full); } catch { /* ignore */ }
     showToast(getCopy().copied);
+  });
+
+  document.getElementById('btn-export-pack')?.addEventListener('click', () => {
+    const pack = buildBassSayrpack(state);
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sayr-basslab-${state.scaleId}.sayrpack`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(state.lang === 'pt' ? 'Sessão .sayrpack exportada' : '.sayrpack exported');
+  });
+
+  const fileInp = /** @type {HTMLInputElement | null} */ (document.getElementById('inp-import-pack'));
+  document.getElementById('btn-import-pack')?.addEventListener('click', () => {
+    fileInp?.click();
+  });
+  fileInp?.addEventListener('change', async () => {
+    const file = fileInp.files?.[0];
+    fileInp.value = '';
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const res = parseBassSayrpack(txt);
+      if (!res.ok || !res.patch) {
+        showToast(state.lang === 'pt' ? 'Arquivo .sayrpack inválido' : 'Invalid .sayrpack');
+        return;
+      }
+      applySayrpackPatch(res.patch);
+      showToast(state.lang === 'pt' ? 'Sessão .sayrpack carregada' : '.sayrpack loaded');
+    } catch {
+      showToast(state.lang === 'pt' ? 'Arquivo .sayrpack inválido' : 'Invalid .sayrpack');
+    }
+  });
+
+  document.getElementById('btn-midi')?.addEventListener('click', async () => {
+    if (midiController.isConnected()) {
+      midiController.setMpeMode(!midiController.isMpeMode());
+      showToast(midiController.isMpeMode() ? 'MPE (±48 st)' : 'MIDI (±2 st)');
+      return;
+    }
+    const res = await midiController.connect();
+    showToast(res.ok ? `MIDI: ${res.inputs}` : (state.lang === 'pt' ? 'Web MIDI indisponível' : 'Web MIDI unavailable'));
   });
 
   window.addEventListener('pagehide', () => {

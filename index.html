@@ -57,6 +57,9 @@
           <select id="sel-lang"></select>
         </label>
         <button type="button" class="bass-btn" id="btn-copy-link">Copiar #s=...</button>
+        <button type="button" class="bass-btn" id="btn-export-pack">.sayrpack</button>
+        <button type="button" class="bass-btn" id="btn-import-pack">Abrir Pack</button>
+        <input type="file" id="inp-import-pack" accept=".sayrpack,.json" hidden />
       </div>
     </header>
 
@@ -107,6 +110,7 @@
             <button type="button" class="bass-btn is-toggle" id="btn-toggle-micro">Guias 24-TET</button>
           </div>
           <div class="bass-toolbar-group">
+            <button type="button" class="bass-btn is-toggle" id="btn-midi">MIDI / MPE</button>
             <button type="button" class="bass-btn" id="btn-play-scale">Arpejar Escala</button>
             <button type="button" class="bass-btn" id="btn-drone">Drone 3:2</button>
             <button type="button" class="bass-btn" id="btn-panic">Silenciar</button>
@@ -134,7 +138,7 @@
 
     <footer class="bass-footer">
       <span id="bass-sync-badge">SayrSync: pronto</span>
-      <span id="bass-footer-note">Sayr BassLab Web v1.0 · Zero-Build · Strict CSP · 100% Offline</span>
+      <span id="bass-footer-note">Sayr BassLab Web v1.1 · .sayrpack · Web MIDI/MPE 14-bit · Strict CSP</span>
     </footer>
   </div>
 
