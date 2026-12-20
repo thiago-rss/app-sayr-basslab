@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayr-basslab-v1.1.0';
+const CACHE_NAME = 'sayr-basslab-v1.2.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -14,6 +14,9 @@ const PRECACHE_ASSETS = [
   './js/bassModels.js',
   './js/bassAudio.js',
   './js/bassSessionMidi.js',
+  './js/bassStudies.js',
+  './js/workletSynthBridge.js',
+  './js/worklets/sayrSynthWorklet.js',
   './js/basslab.js'
 ];
 

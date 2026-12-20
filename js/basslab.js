@@ -37,8 +37,10 @@ import { createBassAudioEngine } from './bassAudio.js';
 import {
   buildBassSayrpack,
   parseBassSayrpack,
-  createBassMidiController
+  createBassMidiController,
+  buildBassGrooveMidiBytes
 } from './bassSessionMidi.js';
+import { BASS_GUIDED_STUDIES } from './bassStudies.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STORAGE_KEY = 'sayr_basslab_state_v1';
@@ -1038,6 +1040,35 @@ function syncSelectors() {
   document.getElementById('btn-drone')?.classList.toggle('is-active', audio.isDroneOn());
 }
 
+function renderGuidedStudies() {
+  const row = document.getElementById('bass-studies-row');
+  if (!row) return;
+  const frag = document.createDocumentFragment();
+  BASS_GUIDED_STUDIES.forEach((study) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bass-chip' + (state.scaleId === study.scaleId && state.modelId === study.modelId ? ' is-active' : '');
+    btn.textContent = state.lang === 'pt' ? study.titlePt : study.titleEn;
+    btn.addEventListener('click', () => {
+      state.modelId = study.modelId;
+      state.tuningId = study.tuningId;
+      state.scaleId = study.scaleId;
+      state.rootQ = study.rootQ;
+      state.bpm = study.bpm;
+      state.grooveId = study.grooveId;
+      state.articulation = study.articulation;
+      state.showMicroGuides = Boolean(study.showMicroGuides);
+      const focusEl = document.getElementById('bass-study-focus');
+      if (focusEl) focusEl.textContent = state.lang === 'pt' ? study.focusPt : study.focusEn;
+      publishContext();
+      renderAll();
+      showToast(state.lang === 'pt' ? `Estudo carregado: ${study.titlePt}` : `Loaded: ${study.titleEn}`);
+    });
+    frag.appendChild(btn);
+  });
+  row.replaceChildren(frag);
+}
+
 function renderAll() {
   applyTheme();
   applyI18nLabels();
@@ -1048,6 +1079,7 @@ function renderAll() {
   renderBassNeck();
   renderLegend();
   renderGrooveSteps();
+  renderGuidedStudies();
 }
 
 function wireEvents() {
@@ -1185,6 +1217,28 @@ function wireEvents() {
   });
 
   document.getElementById('btn-groove-toggle')?.addEventListener('click', toggleGroove);
+
+  document.getElementById('btn-export-midi')?.addEventListener('click', () => {
+    const groove = BASS_GROOVES.find((g) => g.id === state.grooveId) || BASS_GROOVES[0];
+    const { scale, rootQ } = getScaleSetQ(state.scaleId, state.rootQ);
+    const bytes = buildBassGrooveMidiBytes({
+      degrees: groove.degrees,
+      stepsQ: scale.stepsQ,
+      rootQ,
+      bpm: state.bpm,
+      repeats: 2
+    });
+    const blob = new Blob([bytes], { type: 'audio/midi' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sayr-basslab-${state.scaleId}-${state.grooveId}.mid`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(state.lang === 'pt' ? 'Groove MIDI (.mid) exportado' : 'MIDI groove (.mid) exported');
+  });
 
   document.getElementById('btn-copy-link')?.addEventListener('click', async () => {
     const hash = buildStudioDeepLinkHash('basslab', {

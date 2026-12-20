@@ -218,3 +218,74 @@ export function createBassMidiController(opts) {
     isMpeMode: () => mpeMode
   };
 }
+
+/**
+ * Gera um arquivo MIDI SMF-0 (.mid) com Pitch Bend 14-bit para notas microtonais do groove ativo.
+ * @param {{ degrees: number[], stepsQ: number[], rootQ: number, bpm: number, repeats?: number }} opts
+ * @returns {Uint8Array}
+ */
+export function buildBassGrooveMidiBytes({ degrees, stepsQ, rootQ = 0, bpm = 96, repeats = 2 }) {
+  const safeDegrees = Array.isArray(degrees) && degrees.length ? degrees : [0, -1, 4, -1];
+  const safeSteps = Array.isArray(stepsQ) && stepsQ.length ? stepsQ : [0, 4, 8, 10, 14, 18, 22];
+  const safeBpm = Math.max(48, Math.min(200, Math.round(Number(bpm) || 96)));
+  const safeRepeats = Math.max(1, Math.min(8, Math.round(Number(repeats) || 2)));
+  const ppq = 480;
+  const stepTicks = ppq / 2;
+  const tempoUs = Math.round(60000000 / safeBpm);
+
+  /** @type {number[]} */
+  const track = [];
+  const pushVlq = (val) => {
+    let v = Math.max(0, Math.trunc(val));
+    const bytes = [v & 0x7f];
+    v >>= 7;
+    while (v > 0) {
+      bytes.unshift((v & 0x7f) | 0x80);
+      v >>= 7;
+    }
+    track.push(...bytes);
+  };
+
+  pushVlq(0);
+  track.push(0xff, 0x51, 0x03, (tempoUs >> 16) & 0xff, (tempoUs >> 8) & 0xff, tempoUs & 0xff);
+  pushVlq(0);
+  track.push(0xc0, 33);
+
+  let pendingDelta = 0;
+  const baseMidi = 24 + (rootQ / 2);
+  for (let rep = 0; rep < safeRepeats; rep += 1) {
+    for (let i = 0; i < safeDegrees.length; i += 1) {
+      const deg = safeDegrees[i];
+      if (deg < 0) {
+        pendingDelta += stepTicks;
+        continue;
+      }
+      const stepQ = safeSteps[deg % safeSteps.length] || 0;
+      const midiFloat = baseMidi + stepQ / 2;
+      const note = Math.max(24, Math.min(72, Math.round(midiFloat)));
+      const fracSemi = midiFloat - note;
+      const bend14 = Math.max(0, Math.min(16383, Math.round(8192 + (fracSemi / 2) * 8192)));
+      pushVlq(pendingDelta);
+      track.push(0xe0, bend14 & 0x7f, (bend14 >> 7) & 0x7f);
+      pushVlq(0);
+      track.push(0x90, note, 100);
+      pushVlq(Math.round(stepTicks * 0.85));
+      track.push(0x80, note, 0);
+      pendingDelta = stepTicks - Math.round(stepTicks * 0.85);
+    }
+  }
+  pushVlq(pendingDelta);
+  track.push(0xff, 0x2f, 0x00);
+
+  const len = track.length;
+  const header = [
+    0x4d, 0x54, 0x68, 0x64,
+    0x00, 0x00, 0x00, 0x06,
+    0x00, 0x00,
+    0x00, 0x01,
+    (ppq >> 8) & 0xff, ppq & 0xff,
+    0x4d, 0x54, 0x72, 0x6b,
+    (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff
+  ];
+  return new Uint8Array([...header, ...track]);
+}

@@ -132,14 +132,23 @@
             <input type="number" id="inp-bpm" min="48" max="200" step="1" value="96" />
           </label>
           <button type="button" class="bass-btn is-primary" id="btn-groove-toggle">Tocar Groove</button>
+          <button type="button" class="bass-btn" id="btn-export-midi">Exportar .mid</button>
         </div>
         <div class="bass-groove-steps" id="bass-groove-steps" aria-live="polite"></div>
+      </section>
+
+      <section class="bass-groove-bar" aria-label="Trilhas Práticas Modais e Microtonais">
+        <div class="bass-groove-controls">
+          <span class="bass-card-label" id="lbl-studies">TRILHAS PRÁTICAS MODAIS (6)</span>
+          <span class="bass-pill" id="bass-study-focus">Selecione um estudo para carregar afinação, escala e groove</span>
+        </div>
+        <div class="bass-chip-row" id="bass-studies-row"></div>
       </section>
     </main>
 
     <footer class="bass-footer">
       <span id="bass-sync-badge">SayrSync: pronto</span>
-      <span id="bass-footer-note">Sayr BassLab Web v1.1 · .sayrpack · Web MIDI/MPE 14-bit · Strict CSP</span>
+      <span id="bass-footer-note">Sayr BassLab Web v1.2 · Trilhas 24-TET · .mid · .sayrpack · Web MIDI/MPE · Strict CSP</span>
     </footer>
   </div>
 
