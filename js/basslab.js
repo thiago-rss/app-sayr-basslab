@@ -402,10 +402,20 @@ const syncBridge = createSayrSyncBridge({
   }
 });
 
+/**
+ * Retorna a altura MIDI real de registro de contrabaixo (alinhada ao Sayr Studio macOS):
+ * E..B -> E1..B1 (MIDI 28..35, 41,2–61,7 Hz); C..Eb -> C2..Eb2 (MIDI 36..39, 65,4–77,8 Hz).
+ * Evita C1..Eb1 sub-audíveis em alto-falantes comuns e mantém 100% dentro da extensão de 4 cordas.
+ */
+function bassRootMidi(rootQ) {
+  const r = ((Math.trunc(Number(rootQ) || 0) % 24) + 24) % 24;
+  return (r >= 8 ? 24 : 36) + r / 2;
+}
+
 function publishContext() {
   saveState();
   if (audio.isDroneOn()) {
-    const droneMidi = 24 + state.rootQ / 2;
+    const droneMidi = bassRootMidi(state.rootQ);
     audio.retuneDrone(midiQuarterToFreq(droneMidi, state.a4Hz));
   }
   if (!applyingRemote) {
@@ -465,7 +475,7 @@ function renderBassStaff() {
 
   // Desenhar graus da escala ativa ao longo da pauta
   const { scale, rootQ } = getScaleSetQ(state.scaleId, state.rootQ);
-  const startMidi = 24 + rootQ / 2;
+  const startMidi = bassRootMidi(rootQ);
   const mapMidiToY = (midi) => {
     // E1 (MIDI 28) -> escrita E2 -> abaixo da 1ª linha (y=68); A2 (MIDI 45) -> escrita A3 -> linha superior (y=18)
     const clamped = Math.max(21, Math.min(55, midi));
@@ -823,7 +833,7 @@ function applySayrpackPatch(patch) {
 
 function playScaleArpeggio() {
   const { scale, rootQ } = getScaleSetQ(state.scaleId, state.rootQ);
-  const baseMidi = 24 + rootQ / 2;
+  const baseMidi = bassRootMidi(rootQ);
   const seq = [...scale.stepsQ, 24];
   seq.forEach((stepQ, idx) => {
     setTimeout(() => {
@@ -853,7 +863,7 @@ function toggleGroove() {
   }
   const groove = BASS_GROOVES.find((g) => g.id === state.grooveId) || BASS_GROOVES[0];
   const { scale, rootQ } = getScaleSetQ(state.scaleId, state.rootQ);
-  const baseMidi = 24 + rootQ / 2;
+  const baseMidi = bassRootMidi(rootQ);
   const stepMs = Math.round((60000 / state.bpm) / 2);
 
   const btn = document.getElementById('btn-groove-toggle');
@@ -1185,7 +1195,7 @@ function wireEvents() {
   document.getElementById('btn-play-scale')?.addEventListener('click', playScaleArpeggio);
 
   document.getElementById('btn-drone')?.addEventListener('click', () => {
-    const droneMidi = 24 + state.rootQ / 2;
+    const droneMidi = bassRootMidi(state.rootQ);
     audio.toggleDrone(midiQuarterToFreq(droneMidi, state.a4Hz));
     syncSelectors();
   });

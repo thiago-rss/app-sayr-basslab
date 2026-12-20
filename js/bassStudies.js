@@ -17,7 +17,7 @@ export const BASS_GUIDED_STUDIES = Object.freeze([
     scaleId: 'rast',
     rootQ: 0,
     bpm: 84,
-    grooveId: 'maqam_pedal',
+    grooveId: 'pedal_ostinato',
     articulation: 'fretless_mwah',
     showMicroGuides: true
   },
@@ -33,7 +33,7 @@ export const BASS_GUIDED_STUDIES = Object.freeze([
     scaleId: 'bayati',
     rootQ: 4,
     bpm: 92,
-    grooveId: 'maqam_pedal',
+    grooveId: 'pedal_ostinato',
     articulation: 'fingerstyle',
     showMicroGuides: true
   },
@@ -49,7 +49,7 @@ export const BASS_GUIDED_STUDIES = Object.freeze([
     scaleId: 'hijaz',
     rootQ: 4,
     bpm: 98,
-    grooveId: 'ostinato_8',
+    grooveId: 'maqsum',
     articulation: 'pick',
     showMicroGuides: false
   },
@@ -76,7 +76,7 @@ export const BASS_GUIDED_STUDIES = Object.freeze([
     titleEn: '5. Upright 3/4 Nahawand · Simandl 1-2-4',
     focusPt: 'Pratique digitação Simandl (1-2-4) em primeira e meia posição enfatizando a sensível melódica e o arco sustentado.',
     focusEn: 'Practice Simandl (1-2-4) fingering in half and first position emphasizing melodic pull and sustained arco.',
-    modelId: 'upright_34',
+    modelId: 'upright_3_4',
     tuningId: 'std_4',
     scaleId: 'nahawand',
     rootQ: 0,
@@ -97,7 +97,7 @@ export const BASS_GUIDED_STUDIES = Object.freeze([
     scaleId: 'saba',
     rootQ: 4,
     bpm: 72,
-    grooveId: 'maqam_pedal',
+    grooveId: 'pedal_ostinato',
     articulation: 'fretless_mwah',
     showMicroGuides: true
   }
