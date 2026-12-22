@@ -1,3 +1,4 @@
+import { initSayrTrailBanner } from './ui/sayrTrailBanner.js';
 // @ts-check
 /**
  * basslab.js — Controlador principal do Sayr BassLab Web v1.0
@@ -1325,3 +1326,5 @@ renderAll();
 if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+initSayrTrailBanner({ studioId: 'basslab' });
